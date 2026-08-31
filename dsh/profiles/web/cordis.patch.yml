@@ -1,0 +1,18 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+- id: llm-gate
+  config:
+    providers:
+      llamacpp:
+        maxConcurrent: 2
+        maxQueued: 16
+        queueTimeoutMs: 3600000
+- id: context-budget
+  config:
+    providers:
+      llamacpp:
+        hardCeilingTokens: 110000
+        maxColdPrefillMs: 600000
+        retainTokens: 24000
+        action: warn

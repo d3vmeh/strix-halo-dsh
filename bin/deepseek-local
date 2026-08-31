@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+
+set -e
+
+LLAMA_DIR="$HOME/src/llama.cpp"   # your llama.cpp checkout (Vulkan build)
+LLAMA_SERVER="$LLAMA_DIR/build-vulkan/bin/llama-server"
+PRESETS="$HOME/models/models.ini"
+
+LLAMA_HOST="127.0.0.1"
+LLAMA_PORT="8081"
+LLAMA_KEY="local-llama"
+
+HARNESS_PORT="3080"
+
+LLAMA_STARTED_BY_US=0
+LLAMA_PID=""
+
+echo "Starting local DeepSeek Harness..."
+
+# ------------------------------------------------------------
+# Check whether llama.cpp router is already alive
+# ------------------------------------------------------------
+
+if curl -fsS \
+    -H "Authorization: Bearer $LLAMA_KEY" \
+    "http://${LLAMA_HOST}:${LLAMA_PORT}/v1/models" \
+    >/dev/null 2>&1; then
+
+    echo "llama.cpp router already running."
+
+else
+    echo "Starting llama.cpp router..."
+
+    "$LLAMA_SERVER" \
+        --models-preset "$PRESETS" \
+        --models-max 1 \
+        --models-autoload \
+        --host "$LLAMA_HOST" \
+        --port "$LLAMA_PORT" \
+        --api-key "$LLAMA_KEY" \
+        > /tmp/llama-router.log 2>&1 &
+
+    LLAMA_PID=$!
+    LLAMA_STARTED_BY_US=1
+
+    echo "Waiting for llama.cpp..."
+
+    for i in {1..60}; do
+        if curl -fsS \
+            -H "Authorization: Bearer $LLAMA_KEY" \
+            "http://${LLAMA_HOST}:${LLAMA_PORT}/v1/models" \
+            >/dev/null 2>&1; then
+
+            echo "llama.cpp router ready."
+            break
+        fi
+
+        if ! kill -0 "$LLAMA_PID" 2>/dev/null; then
+            echo "llama.cpp failed to start."
+            echo
+            tail -100 /tmp/llama-router.log
+            exit 1
+        fi
+
+        sleep 1
+    done
+fi
+
+# ------------------------------------------------------------
+# Clean up llama.cpp when Harness closes,
+# but only if this script started it.
+# ------------------------------------------------------------
+
+cleanup() {
+    if [ "$LLAMA_STARTED_BY_US" -eq 1 ] && [ -n "$LLAMA_PID" ]; then
+        echo
+        echo "Stopping llama.cpp router..."
+        kill "$LLAMA_PID" 2>/dev/null || true
+    fi
+}
+
+trap cleanup EXIT INT TERM
+
+# ------------------------------------------------------------
+# Launch DeepSeek Harness
+# ------------------------------------------------------------
+
+echo "Starting DeepSeek Harness..."
+
+npx @deepseek-ai/dsh web --port "$HARNESS_PORT"

@@ -1,0 +1,103 @@
+ui-onboarding:
+  welcomeNoticeVersion: 2026-08-13.1
+
+llm-pi-ai:
+  providers:
+    llamacpp:
+      apiKeyEnv: LLAMACPP_API_KEY
+      api: openai-completions
+      baseURL: http://127.0.0.1:8081/v1
+
+      # Local 27B model: 200K-token prefill can take >5 min before the first token.
+      # streamIdleTimeoutMs = dsh idle watchdog (default 300000). timeoutMs = openai SDK
+      # request timeout. NOTE: Node's undici body/headers timeout (300 s) is NOT covered
+      # by these and still needs the plugin.
+      streamIdleTimeoutMs: 7200000
+      timeoutMs: 7200000
+
+      # A TIMEOUT retry re-sends the whole prompt; default was 5 retries = 30 min lost.
+      retryPolicy:
+        mode: normal
+        maxRetries: 1
+        retryableCodes: [ EMPTY_RESPONSE, RATE_LIMIT, SERVER, TRANSPORT ]
+
+      compat:
+        supportsReasoningEffort: true
+
+      models:
+        - id: qwen3.8-fast
+          name: Qwen 3.8 27B - Fast 32K
+          contextWindow: 32768
+          maxTokens: 16384
+          reasoningEfforts:
+            off: none
+            low: low
+            medium: medium
+            xhigh: xhigh
+
+        - id: qwen3.8
+          name: Qwen 3.8 27B - Coding 128K
+          contextWindow: 131072
+          maxTokens: 32768
+          reasoningEfforts:
+            off: none
+            low: low
+            medium: medium
+            xhigh: xhigh
+
+        - id: qwen3.8-long
+          name: Qwen 3.8 27B - Long 256K
+          contextWindow: 262144
+          maxTokens: 100000
+          reasoningEfforts:
+            off: none
+            low: low
+            medium: medium
+            xhigh: xhigh
+
+        - id: qwen3.8-q4
+          name: Qwen 3.8 27B Q4 - Coding 128K
+          contextWindow: 131072
+          maxTokens: 32768
+          reasoningEfforts:
+            off: none
+            low: low
+            medium: medium
+            xhigh: xhigh
+
+        - id: qwen3.8-q4-long
+          name: Qwen 3.8 27B Q4 - Long 256K
+          contextWindow: 262144
+          maxTokens: 100000
+          reasoningEfforts:
+            off: none
+            low: low
+            medium: medium
+            xhigh: xhigh
+
+        - id: qwen3.8-flash-next
+          name: Qwen 3.8 Flash Next - 64K
+          contextWindow: 65536
+          maxTokens: 32768
+          reasoningEfforts:
+            off: none
+            low: low
+            medium: medium
+            xhigh: xhigh
+
+        - id: gemma4-a4b
+          name: Gemma 4 26B A4B - 256K
+          contextWindow: 262144
+          maxTokens: 32768
+          reasoningEfforts:
+            off: none
+            low: low
+            medium: medium
+            xhigh: xhigh
+
+agent-default-model:
+  provider: llamacpp
+  model: qwen3.8-q4-long
+
+agent-presets:
+  default: local

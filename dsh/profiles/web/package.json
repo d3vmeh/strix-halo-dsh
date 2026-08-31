@@ -1,0 +1,22 @@
+{
+  "name": "dsh-profile-web",
+  "private": true,
+  "dependencies": {
+    "dsh-context-budget": "^0.2.0",
+    "dsh-llm-gate": "^0.1.0",
+    "dsh-logbook": "^0.1.0",
+    "dsh-turn-doctor": "^0.1.0"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "dsh-llm-gate",
+        "dsh-context-budget",
+        "dsh-turn-doctor",
+        "dsh-logbook"
+      ]
+    }
+  }
+}
