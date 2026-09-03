@@ -76,8 +76,8 @@ llm-pi-ai:
             xhigh: xhigh
 
         - id: qwen3.8-flash-next
-          name: Qwen 3.8 Flash Next - 64K
-          contextWindow: 65536
+          name: Qwen 3.8 Flash Next 125B - MTP 128K
+          contextWindow: 131072
           maxTokens: 32768
           reasoningEfforts:
             off: none
@@ -97,7 +97,7 @@ llm-pi-ai:
 
 agent-default-model:
   provider: llamacpp
-  model: qwen3.8-q4-long
+  model: qwen3.8-flash-next
 
 agent-presets:
   default: local

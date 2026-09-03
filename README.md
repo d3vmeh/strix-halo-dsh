@@ -2,7 +2,7 @@
 
 A complete, working [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) setup for AMD Strix Halo machines (Radeon 8060S iGPU, unified memory), running local models through llama.cpp's Vulkan backend. These are the exact files from a daily-driven machine, not a theoretical guide: every timeout, ceiling, and flag in here exists because the default value failed in a specific way first.
 
-Hardware this is tuned for: Strix Halo with 107 GB unified memory, Qwen3.8-27B (Q6 and Q4 quants) as the daily models, decode around 20 tok/s (Q6) to 29 tok/s (Q4), prefill around 70 tok/s past 100K context, and a practical context ceiling near 128K (the GPU hung near 170K). Smaller-memory Strix Halo machines can use the same structure with smaller models and lower ceilings.
+Hardware this is tuned for: Strix Halo with 107 GB unified memory. Daily models are Qwen3.8-Flash-Next (125B-A6B, UD-Q3_K_XL, 36 tok/s sustained) and Gemma-4-26B-A4B (61 tok/s sustained); the Qwen3.8-27B dense presets remain for comparison at 19 tok/s (Q6) and 23 tok/s (Q4). Prefill runs about 240 tok/s at 32K depth and 190 at 94K. Practical context ceiling is near 128K - the GPU hung near 170K. Smaller-memory Strix Halo machines can use the same structure with smaller models and lower ceilings.
 
 ## What is in here
 
@@ -18,6 +18,38 @@ dsh/profiles/web/package.json         the web profile: which plugin bundles are 
 dsh/agent-presets/local/agent.cordis.yml   agent preset with an earlier compaction threshold
 ```
 
+## Which llama.cpp
+
+Qwen3.8-Flash-Next (`qwen4exp`) needs a build that upstream did not have until
+recently, and still needs fixes on top of it. Two things were broken:
+speculative decoding, by several bugs including a path bug that made the draft
+sidecar silently load the main model twice; and decode at depth, which collapsed
+from 23.5 tok/s to 8.8 by 32K context.
+
+Both are fixed in [apepojken/llama.cpp](https://github.com/apepojken/llama.cpp),
+branch `qwen4exp-spec-mtp`. It is upstream plus thirteen commits, ten of them
+specific to this one architecture, so the other models are unaffected - measured
+at 59.3 tok/s for Gemma against 61.2 on the previous build, inside this box's
+run-to-run noise.
+
+    git clone -b qwen4exp-spec-mtp https://github.com/apepojken/llama.cpp \
+      ~/src/llama.cpp-qwen4exp
+    cd ~/src/llama.cpp-qwen4exp
+    cmake -B build-vulkan -DGGML_VULKAN=ON -DCMAKE_BUILD_TYPE=Release
+    cmake --build build-vulkan -j
+
+Vulkan only. No ROCm, no HIP, no `/dev/kfd`. On gfx1151 Vulkan beat ROCm 7.2.3
+and ROCm 10.0 at every context depth on every model tested.
+
+The MTP draft head ships separately and the preset will not speculate without it:
+
+    hf download jockevaupptaget/Qwen3.8-Flash-Next-MTP-GGUF \
+      mtp-Qwen-Qwen3.8-Flash-Next-Q8_0.gguf --local-dir ~/models/qwen3.8-flash-next
+
+To confirm speculation is live, look for `mean len` well above 1 in the server log:
+
+    draft acceptance = 0.94 ( 323 accepted / 341 generated), mean len = 5.68
+
 ## Why the non-default values (the short version)
 
 | Setting | Value | Why |
@@ -25,6 +57,10 @@ dsh/agent-presets/local/agent.cordis.yml   agent preset with an earlier compacti
 | `streamIdleTimeoutMs`, `timeoutMs` | 7200000 | A 100K+ prompt prefills for many minutes before the first token; the 5 minute defaults kill the turn first |
 | `retryPolicy` without `TIMEOUT` | maxRetries 1 | A timeout retry re-sends the whole prompt; five retries meant half an hour lost |
 | llama.cpp `parallel = 2` + `kv-unified = true` | in models.ini | Lets a subagent and the main agent hold separate prompt caches |
+| flash-next `parallel = 1` + `kv-unified = false` | overrides the `[*]` defaults | At 85 GiB there is no room for two slots' KV; this model serves single-slot |
+| flash-next `spec-draft-n-max = 6` | not tunable upward | The Vulkan mat-vec shaders take at most 8 batched columns and a verify batch is n-max + 1. At 8 or above every matmul falls onto a path measured 2.7x slower, and on the dense qwen presets a deep draft corrupted the slot outright |
+| flash-next `ctx-size = 131072` matching `contextWindow` | in both files | If `contextWindow` in settings.yaml is smaller, dsh caps itself below what the server actually serves |
+| `GGML_VK_VISIBLE_DEVICES` pinned by name | in the launcher | `models.ini` pins no device. With a second GPU attached llama.cpp lists it first, so `Vulkan0` stops being the iGPU and the router can place layers on the wrong card. Resolving by name survives the GPU being plugged and unplugged |
 | dsh-llm-gate `maxConcurrent: 2` | in the patch | Matches the two slots; a request beyond the slots would silently receive zero bytes until Node's own HTTP timer killed it |
 | dsh-context-budget ceiling 110000 | in the patch | The GPU hung near 170K context; 110K warns well before danger and before prefill costs half an hour |
 | compaction `thresholdRatio 0.45` | in the preset | The declared 256K window is not practical; compact while re-prefill is still affordable |
@@ -33,7 +69,7 @@ Longer explanations live in each plugin's README and the discussions linked belo
 
 ## Install on a fresh machine
 
-1. Build llama.cpp with Vulkan: `cmake -B build-vulkan -DGGML_VULKAN=ON && cmake --build build-vulkan -j` in your llama.cpp checkout. On gfx1151, Vulkan (RADV) outperformed ROCm in our testing; independent benchmarks agree ([soothill.io](https://www.soothill.io/blog/2026/08/09/deepseek-v4-flash-vulkan-rocm-strix-halo/), [kyuz0's toolboxes](https://github.com/kyuz0)).
+1. Build llama.cpp with Vulkan: `cmake -B build-vulkan -DGGML_VULKAN=ON && cmake --build build-vulkan -j` in your llama.cpp checkout. On gfx1151, Vulkan (RADV) outperformed ROCm in our testing; independent benchmarks agree ([soothill.io](https://www.soothill.io/blog/2026/08/09/deepseek-v4-flash-vulkan-rocm-strix-halo/), [kyuz0's toolboxes](https://github.com/kyuz0)). If you are running Qwen3.8-Flash-Next, build the fork described under "Which llama.cpp" instead; it serves every other model in this repo equally.
 2. Download your models (GGUF) and edit every model path in `models/models.ini` to match (including `spec-draft-model` where a preset uses speculative decoding). Add or remove preset sections freely; the launcher passes the whole file to the router.
 3. Copy the files into place:
    ```

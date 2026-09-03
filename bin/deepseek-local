@@ -2,8 +2,19 @@
 
 set -e
 
-LLAMA_DIR="$HOME/src/llama.cpp"   # your llama.cpp checkout (Vulkan build)
+LLAMA_DIR="$HOME/src/llama.cpp-qwen4exp"   # your llama.cpp checkout (Vulkan build)
+# fork with qwen4exp speculative-decoding fixes; see README "Which llama.cpp"
 LLAMA_SERVER="$LLAMA_DIR/build-vulkan/bin/llama-server"
+# Only ever use the Strix Halo iGPU. A discrete or external GPU may be attached
+# and must not be touched. llama.cpp lists discrete GPUs first, so the index is
+# not stable; resolve it by name and hide every other device.
+IGPU_INDEX="$("$LLAMA_SERVER" --list-devices 2>/dev/null \
+  | grep -oP '^\s*Vulkan\K[0-9]+(?=:.*STRIX_HALO)' | head -1)"
+if [ -z "$IGPU_INDEX" ]; then
+    echo "ERROR: Strix Halo iGPU not found in the Vulkan device list." >&2
+    exit 1
+fi
+export GGML_VK_VISIBLE_DEVICES="$IGPU_INDEX"
 PRESETS="$HOME/models/models.ini"
 
 LLAMA_HOST="127.0.0.1"
