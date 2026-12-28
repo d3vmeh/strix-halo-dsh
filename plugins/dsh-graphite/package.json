@@ -1,0 +1,13 @@
+{
+  "name": "dsh-graphite",
+  "version": "0.1.0",
+  "description": "A neutral dark colour scheme for DeepSeek Harness: graphite greys, Apple's off-white, muted code colours.",
+  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "theme", "dark"],
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": { ".": "./lib/index.js", "./client": "./lib/client.js", "./cordis.patch.yml": "./cordis.patch.yml", "./package.json": "./package.json" },
+  "files": ["lib", "theme.css", "cordis.patch.yml"],
+  "scripts": { "build": "node build.mjs" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "client": { "platform": "web" } }
+}

@@ -1,0 +1,3 @@
+- insert:
+    - id: ui-graphite
+      name: dsh-graphite

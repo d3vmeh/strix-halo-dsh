@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Starts Lemonade and DeepSeek Harness, and stops both together.
+#   strix-halo-dsh [options for "dsh web"]     PORT=3080 by default
+#   strix-halo-dsh uninstall
+set -euo pipefail
+NAME=strix-halo-dsh
+ROOT="$HOME/.local/share/$NAME"
+PORT="${PORT:-3080}"
+LEMONADE_PORT="${LEMONADE_PORT:-13305}"
+
+[ -d "$ROOT/dsh" ] || { echo "Not installed in $ROOT. Run install.sh first." >&2; exit 1; }
+# Held while this script or its dsh runs. A second copy would share Lemonade and lose it when the first one stops.
+exec 9>>"$ROOT/lock"
+flock -n 9 || { echo "$NAME is running or being installed. Stop it with Ctrl+C in its terminal first." >&2; cat "$ROOT/running" >&2 2>/dev/null || true; exit 1; }
+
+if [ "${1:-}" = uninstall ]; then
+  echo "This deletes $ROOT, with your chats and settings in it, and the command $NAME."
+  echo "Downloaded models stay in ~/.cache/huggingface. Remove them first on the Local models page if you want the space back."
+  read -r -p "Delete it? [y/N] " answer < /dev/tty
+  [[ "$answer" =~ ^[Yy] ]] || { echo "Nothing was deleted."; exit 0; }
+  rm -rf "${ROOT:?}" "$HOME/.local/bin/$NAME"; echo "Removed."; exit 0
+fi
+
+if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then echo "Port $PORT is used by another program. Try: PORT=3081 $NAME" >&2; exit 1; fi
+export PATH="$ROOT/node/bin:$ROOT/dsh/node_modules/.bin:$PATH" DSH_HOME="$ROOT/home" LOCAL_SHELF_LEMONADE_URL="http://127.0.0.1:$LEMONADE_PORT"
+
+# Any answer counts: with an API key set, Lemonade answers 401.
+healthy() { curl -s --noproxy '*' -m 2 -o /dev/null "$LOCAL_SHELF_LEMONADE_URL/v1/health"; }
+DSH=; LEMOND=
+stop() {
+  # A closed window can send HUP twice. A second Ctrl+C ends the wait, but Lemonade is told to stop first.
+  trap '' HUP; trap '[ -n "$LEMOND" ] && kill "$LEMOND" 2>/dev/null; echo; exit 130' INT TERM
+  if [ -n "$DSH" ]; then kill "$DSH" 2>/dev/null || true; wait "$DSH" 2>/dev/null || true; fi
+  if [ -n "$LEMOND" ] && kill "$LEMOND" 2>/dev/null; then echo "Stopping Lemonade, this takes a few seconds..."; wait "$LEMOND" 2>/dev/null || true; fi
+  rm -f "$ROOT/running"
+}
+trap stop EXIT
+trap 'exit 130' INT TERM HUP
+
+if ! healthy; then
+  mkdir -p "$ROOT/lemonade-data/cache" "$ROOT/lemonade-data/config"
+  setsid "$ROOT/lemonade/lemond" --port "$LEMONADE_PORT" --host 127.0.0.1 --no-broadcast "$ROOT/lemonade-data/cache" "$ROOT/lemonade-data/config" > "$ROOT/lemonade.log" 2>&1 9>&- &
+  LEMOND=$!
+  for _ in $(seq 40); do healthy && break; kill -0 "$LEMOND" 2>/dev/null || break; sleep 0.25; done
+  healthy || echo "Lemonade did not start, so local models are not available. See $ROOT/lemonade.log" >&2
+fi
+# In a session of its own, so that only stop() signals it: dsh takes a second signal as "exit now" and skips its cleanup.
+setsid dsh web --port "$PORT" "$@" &
+DSH=$!
+echo "It uses port $PORT, the link is in its terminal. If that terminal is gone, stop it with: kill $DSH $LEMOND" > "$ROOT/running"
+code=0; wait "$DSH" || code=$?
+DSH=
+exit "$code"
