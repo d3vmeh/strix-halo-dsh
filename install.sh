@@ -15,7 +15,7 @@ LEMONADE=2026.52.0;   LEMONADE_SHA=8072987e5696494bd812352b0feda26c42929a16bae54
 DSH=0.4.0-rc.2
 PNPM=11.24.0
 PLUGINS=(dsh-llm-gate@0.2.1 dsh-context-budget@0.5.3 dsh-turn-doctor@0.1.4 dsh-logbook@0.1.0 dsh-free-search@1.7.0 cc-safety-net@2.10.3 dsh-local-shelf@0.1.3)
-OWN_PLUGINS=(dsh-graphite dsh-monitor)
+OWN_PLUGINS=(dsh-graphite dsh-monitor dsh-updater)
 
 NEED_GPU_GB=100       # what Flash-Next needs, with a little room
 TTM_PAGES=28835840    # 110 GiB in 4 KiB pages
@@ -102,6 +102,13 @@ sources() { # the folder with this repo's files: a checkout, or a download
 install_all() {
   export PATH="$ROOT/node/bin:$ROOT/dsh/node_modules/.bin:$PATH" DSH_HOME="$ROOT/home"
 
+  # The working version is kept until the new one is complete. If that never happens, the start command goes back to it.
+  if [ -f "$ROOT/VERSION" ] && [ ! -d "$ROOT/previous" ]; then
+    local d; rm -rf "$ROOT/previous.new"; mkdir -p "$ROOT/previous.new/home/profiles"
+    for d in node lemonade dsh plugins home/profiles/web; do cp -a "$ROOT/$d" "$ROOT/previous.new/$d"; done
+    mv "$ROOT/previous.new" "$ROOT/previous"
+  fi
+
   step "Node $NODE"
   if [ "$("$ROOT/node/bin/node" --version 2>/dev/null || true)" = "v$NODE" ]; then ok "already here"
   else
@@ -137,7 +144,8 @@ install_all() {
   if [ -f "$ROOT/configured" ]; then ok "your settings were kept"
   else cp "$SRC/config/cordis.patch.yml" "$DSH_HOME/profiles/web/cordis.patch.yml"; cp "$SRC/config/AGENTS.md" "$DSH_HOME/AGENTS.md"; touch "$ROOT/configured"; ok "settings written"; fi
 
-  mkdir -p "$BIN"; cp "$SRC/bin/$NAME" "$BIN/$NAME"; chmod +x "$BIN/$NAME"; rm -rf "$ROOT/download"
+  mkdir -p "$BIN"; install -m 755 "$SRC/bin/$NAME" "$BIN/$NAME" # a new file: the old one may be running this
+  rm -rf "$ROOT/previous" "$ROOT/update-failed"; cp "$SRC/VERSION" "$ROOT/VERSION"; rm -rf "$ROOT/download"
 }
 
 main() {

@@ -68,6 +68,7 @@ Harness summarizes a chat when it reaches about 229K tokens. Speeds are for one 
 | [cc-safety-net](https://www.npmjs.com/package/cc-safety-net) | Blocks destructive commands |
 | [dsh-local-shelf](https://github.com/d3vmeh/dsh-local-shelf) | The Local models page |
 | `plugins/dsh-monitor` | The Monitor |
+| `plugins/dsh-updater` | The Update button. It asks GitHub for the latest version when Harness starts |
 | `plugins/dsh-graphite` | The dark theme |
 
 Everything is installed in `~/.local/share/strix-halo-dsh`. An existing `~/.dsh` isn't touched. Harness reports usage data to DeepSeek by default, and the start command turns that off.
@@ -83,7 +84,9 @@ For example, `PORT=3081 strix-halo-dsh`. Harness settings are in `~/.local/share
 
 ## Update
 
-Run the install command again. Your chats and settings are kept.
+When there is a new version, **Update available** appears at the bottom of the sidebar. Click it to install the update and restart Harness. Your chats and settings are kept, and if the update fails, the version you had starts again.
+
+Running the install command again does the same. Older installations need that once to get the button.
 
 ## Uninstall
 

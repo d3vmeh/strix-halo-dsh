@@ -8,7 +8,7 @@ ROOT="$HOME/.local/share/$NAME"
 PORT="${PORT:-3080}"
 LEMONADE_PORT="${LEMONADE_PORT:-13305}"
 
-[ -d "$ROOT/dsh" ] || { echo "Not installed in $ROOT. Run install.sh first." >&2; exit 1; }
+[ -d "$ROOT/dsh" ] || [ -d "$ROOT/previous" ] || { echo "Not installed in $ROOT. Run install.sh first." >&2; exit 1; }
 # Held while this script or its dsh runs. A second copy would share Lemonade and lose it when the first one stops.
 exec 9>>"$ROOT/lock"
 flock -n 9 || { echo "$NAME is running or being installed. Stop it with Ctrl+C in its terminal first." >&2; cat "$ROOT/running" >&2 2>/dev/null || true; exit 1; }
@@ -20,6 +20,16 @@ if [ "${1:-}" = uninstall ]; then
   [[ "$answer" =~ ^[Yy] ]] || { echo "Nothing was deleted."; exit 0; }
   rm -rf "${ROOT:?}" "$HOME/.local/bin/$NAME"; echo "Removed."; exit 0
 fi
+
+if [ -d "$ROOT/previous" ]; then
+  echo "The last update did not finish. Going back to the version before it."
+  for d in node lemonade dsh plugins home/profiles/web; do
+    [ -d "$ROOT/previous/$d" ] || continue
+    rm -rf "${ROOT:?}/$d"; mv "$ROOT/previous/$d" "$ROOT/$d"
+  done
+  rm -rf "$ROOT/previous"; touch "$ROOT/update-failed"
+fi
+rm -rf "$ROOT/update"
 
 if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then echo "Port $PORT is used by another program. Try: PORT=3081 $NAME" >&2; exit 1; fi
 export PATH="$ROOT/node/bin:$ROOT/dsh/node_modules/.bin:$PATH" DSH_HOME="$ROOT/home" LOCAL_SHELF_LEMONADE_URL="http://127.0.0.1:$LEMONADE_PORT"
@@ -51,4 +61,11 @@ DSH=$!
 echo "It uses port $PORT, the link is in its terminal. If that terminal is gone, stop it with: kill $DSH $LEMOND" > "$ROOT/running"
 code=0; wait "$DSH" || code=$?
 DSH=
+if [ -f "$ROOT/update/install.sh" ]; then # put there by the Update button
+  stop; trap - EXIT; trap 'exit 130' INT TERM HUP
+  exec 9>&-
+  bash "$ROOT/update/install.sh" --yes 2>&1 | tee "$ROOT/update.log" || { echo "The update did not work."; touch "$ROOT/update-failed"; }
+  [[ " $* " == *" --no-open "* ]] || set -- --no-open "$@" # the page is still open
+  exec "$HOME/.local/bin/$NAME" "$@"
+fi
 exit "$code"
