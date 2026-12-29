@@ -68,7 +68,7 @@ export function createMonitor(loader, now = Date.now) {
     } else reply = null
     before = m && { i, m, t: now() }
     samples = [...samples, { t: now(), state, speed, ...pc }].slice(-KEEP)
-    return { model: m ? list[at].name : null, busy: list.filter((_, n) => all[n]?.busy).map((e) => e.id), reply }
+    return { model: m ? list[at].name : null, total: m, busy: list.filter((_, n) => all[n]?.busy).map((e) => e.id), reply }
   }
 
   let latest = { model: null, busy: [], reply: null }
@@ -85,7 +85,8 @@ export function createMonitor(loader, now = Date.now) {
       }
       const r = latest.reply, rate = (n, s) => (s > 0 && n > 0 ? n / s : null)
       const inMemory = (models ?? []).map(({ id, name, state, idle, onGpu }) => ({ id, name, idle, state: state === 'ready' && latest.busy.includes(id) ? 'busy' : state, gb: onGpu && state !== 'loading' ? samples.at(-1)?.gpuMemory ?? null : null }))
-      return { model: latest.model, inMemory, reply: r && { read: r.read, wrote: Math.max(r.wrote, r.pieces), readSpeed: rate(r.read, r.readS), writeSpeed: rate(r.wrote, r.wroteS) }, samples }
+      // Reading is over in seconds and easily missed: the average since the model was loaded is always there.
+      return { model: latest.model, inMemory, readAverage: latest.total ? rate(latest.total.read, latest.total.readS) : null, reply: r && { read: r.read, wrote: Math.max(r.wrote, r.pieces), readSpeed: rate(r.read, r.readS), writeSpeed: rate(r.wrote, r.wroteS) }, samples }
     },
     async refresh() { models = await loader.list() },
     /** Harness's own stream events. */

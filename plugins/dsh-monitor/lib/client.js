@@ -87,13 +87,14 @@ window.__ModuleLoader__.load({
       const d = useData()
       if (!d || !d.samples.length) return h('div', { className: 'dmo' }, h('p', { className: 'dmo-label' }, 'Waiting for the first numbers…'))
       const { samples, reply } = d, now = samples.at(-1), busy = now.state === 'writing' || now.state === 'reading'
+      const enough = reply?.readSpeed && reply.read >= 500 // a few tokens say nothing about the speed
       const writing = now.state === 'writing' ? current(samples) : reply?.writeSpeed
       return h('div', { className: 'dmo' }, h('div', { className: 'dmo-in' },
         h('div', { className: 'dmo-head' }, h('span', null, d.model ?? d.inMemory[0]?.name ?? 'Local models'), h('span', { className: 'dmo-state', 'data-on': busy || undefined }, h('i'), stateText(d))),
         h('section', { className: 'dmo-card dmo-live', 'aria-label': 'Speed' },
           h('div', { className: 'dmo-row' },
             h('div', null, h('div', { className: 'dmo-label' }, busy || !reply ? 'Writing' : 'Writing, last reply'), h('div', { className: 'dmo-num big' }, rate(writing), h('small', null, 'tok/s'))),
-            h('div', null, h('div', { className: 'dmo-label' }, 'Reading'), h('div', { className: 'dmo-num big' }, rate(reply?.readSpeed), h('small', null, 'tok/s')))),
+            h('div', null, h('div', { className: 'dmo-label' }, enough || !d.readAverage ? 'Reading' : 'Reading, average'), h('div', { className: 'dmo-num big' }, rate(enough ? reply.readSpeed : d.readAverage ?? reply?.readSpeed), h('small', null, 'tok/s')))),
           h(Graph, { samples, pick: speedOf, top: highest(samples, speedOf, 40), big: true }),
           h('div', { className: 'dmo-foot' }, h('span', null, reply ? `${whole(reply.wrote)} tokens written${reply.read ? `, ${whole(reply.read)} read` : ''}` : 'Last 60 seconds'), reply ? h('span', null, '60 s') : null)),
         h('section', { className: 'dmo-card', 'aria-label': 'Models in memory' }, h('div', { className: 'dmo-label' }, 'In memory'),
