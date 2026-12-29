@@ -15,7 +15,7 @@ LEMONADE=2026.52.0;   LEMONADE_SHA=8072987e5696494bd812352b0feda26c42929a16bae54
 DSH=0.3.0-rc.4
 PNPM=11.24.0
 PLUGINS=(dsh-llm-gate@0.2.1 dsh-context-budget@0.5.3 dsh-turn-doctor@0.1.4 dsh-logbook@0.1.0 dsh-free-search@0.9.88 cc-safety-net@2.10.3 dsh-local-shelf@0.1.3)
-OWN_PLUGINS=(dsh-graphite)
+OWN_PLUGINS=(dsh-graphite dsh-monitor)
 
 NEED_GPU_GB=100       # what Flash-Next needs, with a little room
 TTM_PAGES=28835840    # 110 GiB in 4 KiB pages

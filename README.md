@@ -37,6 +37,10 @@ Press Ctrl+C to stop it. If a model was still downloading, the download continue
 
 The first message after starting or switching models takes longer because the model has to load. That's about 30 seconds for Qwen4 and up to 5 minutes for Flash-Next.
 
+The line under the message box shows the speed of the model. Click it to open the Monitor, which also shows GPU load, memory and temperature, and lets you unload a model. If the model is in the middle of a run, the run is stopped first.
+
+![The Monitor beside a chat](images/monitor.png)
+
 ## Models
 
 | | Qwen3.8 Flash-Next | Qwen4 35B |
@@ -63,6 +67,7 @@ Harness summarizes a chat when it reaches about 164K tokens. Speeds are for one 
 | [dsh-free-search](https://www.npmjs.com/package/dsh-free-search) | Web search without an API key |
 | [cc-safety-net](https://www.npmjs.com/package/cc-safety-net) | Blocks destructive commands |
 | [dsh-local-shelf](https://github.com/d3vmeh/dsh-local-shelf) | The Local models page |
+| `plugins/dsh-monitor` | The Monitor |
 | `plugins/dsh-graphite` | The dark theme |
 
 Everything is installed in `~/.local/share/strix-halo-dsh`. An existing `~/.dsh` isn't touched.
