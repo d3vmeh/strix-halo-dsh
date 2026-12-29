@@ -14,7 +14,7 @@ NODE=24.22.3;         NODE_SHA=061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e
 LEMONADE=2026.52.0;   LEMONADE_SHA=8072987e5696494bd812352b0feda26c42929a16bae5497803072e9b7564af8c
 DSH=0.3.0-rc.4
 PNPM=11.24.0
-PLUGINS=(dsh-llm-gate@0.2.1 dsh-context-budget@0.5.3 dsh-turn-doctor@0.1.4 dsh-logbook@0.1.0 dsh-free-search@0.9.88 cc-safety-net@2.8.3 dsh-local-shelf@0.1.3)
+PLUGINS=(dsh-llm-gate@0.2.1 dsh-context-budget@0.5.3 dsh-turn-doctor@0.1.4 dsh-logbook@0.1.0 dsh-free-search@0.9.88 cc-safety-net@2.10.3 dsh-local-shelf@0.1.3)
 OWN_PLUGINS=(dsh-graphite)
 
 NEED_GPU_GB=100       # what Flash-Next needs, with a little room
@@ -106,7 +106,8 @@ install_all() {
   if [ "$("$ROOT/node/bin/node" --version 2>/dev/null || true)" = "v$NODE" ]; then ok "already here"
   else
     fetch "https://nodejs.org/dist/v$NODE/node-v$NODE-linux-x64.tar.gz" "$NODE_SHA" "$ROOT/node.tar.gz"
-    rm -rf "$ROOT/node"; mkdir -p "$ROOT/node"; tar xzf "$ROOT/node.tar.gz" --strip-components=1 -C "$ROOT/node"; rm "$ROOT/node.tar.gz"; ok "installed"
+    rm -rf "$ROOT/node" "$ROOT/node.new"; mkdir -p "$ROOT/node.new"; tar xzf "$ROOT/node.tar.gz" --strip-components=1 -C "$ROOT/node.new"
+    mv "$ROOT/node.new" "$ROOT/node"; rm "$ROOT/node.tar.gz"; ok "installed"
   fi
 
   step "Lemonade $LEMONADE (downloads and runs the models)"
@@ -119,12 +120,13 @@ install_all() {
   local problem; problem=$("$ROOT/lemonade/lemond" --version 2>&1 >/dev/null) || warn "Lemonade can't start on this system: $(head -1 <<<"$problem")"
 
   step "DeepSeek Harness $DSH"
-  if grep -qs "\"version\": \"$DSH\"" "$ROOT/dsh/node_modules/@deepseek-ai/dsh/package.json" && grep -qs "\"version\": \"$PNPM\"" "$ROOT/dsh/node_modules/pnpm/package.json"; then ok "already here"
+  if [ "$(cat "$ROOT/dsh/VERSION" 2>/dev/null || true)" = "$DSH $PNPM" ]; then ok "already here"
   else
     echo "  About 400 MB to download, this takes a minute or two."
-    mkdir -p "$ROOT/dsh"
-    npm install --prefix "$ROOT/dsh" --no-audit --no-fund --no-update-notifier --loglevel=error "@deepseek-ai/dsh@$DSH" "pnpm@$PNPM" || die "npm could not install Harness"
-    ok "installed"
+    [ -x "$ROOT/dsh/node_modules/.bin/dsh" ] || rm -rf "$ROOT/dsh" # nothing usable there, maybe an install that was cut off
+    mkdir -p "$ROOT/dsh"; rm -f "$ROOT/dsh/VERSION"
+    npm install --prefix "$ROOT/dsh" --cache "$ROOT/npm-cache" --no-audit --no-fund --no-update-notifier --loglevel=error "@deepseek-ai/dsh@$DSH" "pnpm@$PNPM" || die "npm could not install Harness"
+    rm -rf "$ROOT/npm-cache"; echo "$DSH $PNPM" > "$ROOT/dsh/VERSION"; ok "installed"
   fi
 
   step "Plugins and settings"
@@ -151,7 +153,7 @@ main() {
   rm -f "$ROOT/running"; sources; install_all
   step "Done"
   echo "  Start it:       $NAME"
-  case ":$PATH:" in *":$BIN:"*) ;; *) echo "                  ($BIN is not on your PATH yet: open a new terminal, or run $BIN/$NAME)" ;; esac
+  case ":$PATH:" in *":$BIN:"*) ;; *) echo "                  ($BIN is not on your PATH yet: log out and in, or run $BIN/$NAME)" ;; esac
   echo "  Get a model:    More > Settings > Local models > Install"
   echo "  Remove it:      $NAME uninstall"
   [ "$WARNINGS" = 0 ] || echo "  Please also look at the notes above ($WARNINGS)."

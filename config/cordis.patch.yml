@@ -7,13 +7,6 @@
       local-flash-next: { maxConcurrent: 2, maxQueued: 16, queueTimeoutMs: 3600000 }
       local-qwen4-35b: { maxConcurrent: 4, maxQueued: 16, queueTimeoutMs: 3600000 }
 
-# Warns in the terminal when a chat gets close to the 256K context.
-- id: context-budget
-  config:
-    providers:
-      local-flash-next: { hardCeilingTokens: 220000, maxColdPrefillMs: 600000, retainTokens: 24000, action: warn }
-      local-qwen4-35b: { hardCeilingTokens: 220000, maxColdPrefillMs: 600000, retainTokens: 24000, action: warn }
-
 # Web search without a key.
 - id: web-search-free
   config:
@@ -22,9 +15,3 @@
     lang: en
     bingMarket: en-US
     region: us-en
-
-- id: web
-  name: "@deepseek-ai/dsh-web"
-  config:
-    fetchProvider: fs-quality-fetch
-    searchProvider: ddg

@@ -48,7 +48,7 @@ The first message after starting or switching models takes longer because the mo
 | Context | 256K | 256K |
 | Vision | yes | yes |
 
-Speeds are for one request at a time. The coding score is from ten small Python tasks with hidden tests, run three times each. Thinking is on by default, since both models only solved 12/30 without it.
+Harness summarizes a chat when it reaches about 164K tokens. Speeds are for one request at a time. The coding score is from ten small Python tasks with hidden tests, run three times each. Thinking is on by default, since both models only solved 12/30 without it.
 
 ## What's included
 
@@ -57,7 +57,7 @@ Speeds are for one request at a time. The coding score is from ten small Python 
 | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 0.3.0-rc.4 | The agent and its web UI |
 | [Lemonade](https://github.com/lemonade-sdk/lemonade) | Downloads and runs the models |
 | [dsh-llm-gate](https://github.com/d3vmeh/dsh-llm-gate) | Queues requests when the model is busy |
-| [dsh-context-budget](https://github.com/d3vmeh/dsh-context-budget) | Warns before a chat gets too long |
+| [dsh-context-budget](https://github.com/d3vmeh/dsh-context-budget) | Speeds up summarizing long chats by reusing the prompt cache |
 | [dsh-turn-doctor](https://github.com/d3vmeh/dsh-turn-doctor) | Explains why a reply failed |
 | [dsh-logbook](https://github.com/d3vmeh/dsh-logbook) | Prints warnings that Harness hides |
 | [dsh-free-search](https://www.npmjs.com/package/dsh-free-search) | Web search without an API key |
@@ -95,6 +95,8 @@ This also deletes your chats and settings. Downloaded models stay in `~/.cache/h
 **Lemonade is not answering:** check `~/.local/share/strix-halo-dsh/lemonade.log`.
 
 **A model can't be installed:** run the installer with `--check` to see what's missing.
+
+**The installer keeps failing at the same step:** delete `~/.local/share/strix-halo-dsh` and run it again. This also deletes your chats and settings.
 
 ## License
 
