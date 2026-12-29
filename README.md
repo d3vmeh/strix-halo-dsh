@@ -52,13 +52,13 @@ The line under the message box shows the speed of the model. Click it to open th
 | Context | 256K | 256K |
 | Vision | yes | yes |
 
-Harness summarizes a chat when it reaches about 164K tokens. Speeds are for one request at a time. The coding score is from ten small Python tasks with hidden tests, run three times each. Thinking is on by default, since both models only solved 12/30 without it.
+Harness summarizes a chat when it reaches about 229K tokens. Speeds are for one request at a time. The coding score is from ten small Python tasks with hidden tests, run three times each. Thinking is on by default, since both models only solved 12/30 without it.
 
 ## What's included
 
 | | |
 |---|---|
-| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 0.3.0-rc.4 | The agent and its web UI |
+| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 0.4.0-rc.2 | The agent and its web UI |
 | [Lemonade](https://github.com/lemonade-sdk/lemonade) | Downloads and runs the models |
 | [dsh-llm-gate](https://github.com/d3vmeh/dsh-llm-gate) | Queues requests when the model is busy |
 | [dsh-context-budget](https://github.com/d3vmeh/dsh-context-budget) | Speeds up summarizing long chats by reusing the prompt cache |
@@ -70,7 +70,7 @@ Harness summarizes a chat when it reaches about 164K tokens. Speeds are for one 
 | `plugins/dsh-monitor` | The Monitor |
 | `plugins/dsh-graphite` | The dark theme |
 
-Everything is installed in `~/.local/share/strix-halo-dsh`. An existing `~/.dsh` isn't touched.
+Everything is installed in `~/.local/share/strix-halo-dsh`. An existing `~/.dsh` isn't touched. Harness reports usage data to DeepSeek by default, and the start command turns that off.
 
 ## Configuration
 

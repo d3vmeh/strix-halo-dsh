@@ -23,6 +23,7 @@ fi
 
 if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then echo "Port $PORT is used by another program. Try: PORT=3081 $NAME" >&2; exit 1; fi
 export PATH="$ROOT/node/bin:$ROOT/dsh/node_modules/.bin:$PATH" DSH_HOME="$ROOT/home" LOCAL_SHELF_LEMONADE_URL="http://127.0.0.1:$LEMONADE_PORT"
+export DSH_TELEMETRY_DISABLED=1 # Harness 0.4 reports usage to DeepSeek unless this is set
 
 # Any answer counts: with an API key set, Lemonade answers 401.
 healthy() { curl -s --noproxy '*' -m 2 -o /dev/null "$LOCAL_SHELF_LEMONADE_URL/v1/health"; }

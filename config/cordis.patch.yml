@@ -10,6 +10,7 @@
 # Web search without a key.
 - id: web-search-free
   config:
+    provider: ddg
     allowedEngines: [ ddg, ddg-lite, bing ]
     enPool: [ ddg, bing ]
     lang: en

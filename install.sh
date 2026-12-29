@@ -12,9 +12,9 @@ BIN="$HOME/.local/bin"
 
 NODE=24.22.3;         NODE_SHA=061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e4b1a50c6809acc2
 LEMONADE=2026.52.0;   LEMONADE_SHA=8072987e5696494bd812352b0feda26c42929a16bae5497803072e9b7564af8c
-DSH=0.3.0-rc.4
+DSH=0.4.0-rc.2
 PNPM=11.24.0
-PLUGINS=(dsh-llm-gate@0.2.1 dsh-context-budget@0.5.3 dsh-turn-doctor@0.1.4 dsh-logbook@0.1.0 dsh-free-search@0.9.88 cc-safety-net@2.10.3 dsh-local-shelf@0.1.3)
+PLUGINS=(dsh-llm-gate@0.2.1 dsh-context-budget@0.5.3 dsh-turn-doctor@0.1.4 dsh-logbook@0.1.0 dsh-free-search@1.7.0 cc-safety-net@2.10.3 dsh-local-shelf@0.1.3)
 OWN_PLUGINS=(dsh-graphite dsh-monitor)
 
 NEED_GPU_GB=100       # what Flash-Next needs, with a little room
