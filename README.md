@@ -31,7 +31,7 @@ By default Linux doesn't let the GPU use enough memory for Flash-Next. The insta
 strix-halo-dsh
 ```
 
-Open **More > Settings > Local models** and install a model. Then choose a folder to work in and select the model in the model picker.
+Open **Local models** in the left sidebar and install a model. Then choose a folder to work in and select the model in the model picker.
 
 Press Ctrl+C to stop it. If a model was still downloading, the download continues the next time you start it.
 
@@ -52,7 +52,9 @@ The line under the message box shows the speed of the model. Click it to open th
 | Context | 256K | 256K |
 | Vision | yes | yes |
 
-Harness summarizes a chat when it reaches about 229K tokens. Speeds are for one request at a time. The coding score is from ten small Python tasks with hidden tests, run three times each. Thinking is on by default, since both models only solved 12/30 without it.
+To add other models, click **Add from Hugging Face** on the Local models page and choose a popular one or paste a link. These run on llama.cpp, and I haven't tested them.
+
+Harness summarizes a chat when it reaches about 229K tokens. The speeds in the table are for one request at a time. The coding score is from ten small Python tasks with hidden tests, run three times each. Thinking is on by default, since both models only solved 12/30 without it.
 
 ## What's included
 

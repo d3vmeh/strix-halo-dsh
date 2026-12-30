@@ -14,7 +14,7 @@ NODE=24.22.3;         NODE_SHA=061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e
 LEMONADE=2026.52.0;   LEMONADE_SHA=8072987e5696494bd812352b0feda26c42929a16bae5497803072e9b7564af8c
 DSH=0.4.0-rc.2
 PNPM=11.24.0
-PLUGINS=(dsh-llm-gate@0.2.1 dsh-context-budget@0.5.3 dsh-turn-doctor@0.1.4 dsh-logbook@0.1.0 dsh-free-search@1.7.0 cc-safety-net@2.10.3 dsh-local-shelf@0.1.3)
+PLUGINS=(dsh-llm-gate@0.2.1 dsh-context-budget@0.5.3 dsh-turn-doctor@0.1.4 dsh-logbook@0.1.0 dsh-free-search@1.7.0 cc-safety-net@2.10.3 dsh-local-shelf@0.4.0)
 OWN_PLUGINS=(dsh-graphite dsh-monitor dsh-updater)
 
 NEED_GPU_GB=100       # what Flash-Next needs, with a little room
@@ -124,6 +124,8 @@ install_all() {
     rm -rf "$ROOT/lemonade"; mkdir -p "$ROOT/lemonade"; tar xzf "$ROOT/lemonade.tar.gz" --strip-components=1 -C "$ROOT/lemonade"; rm "$ROOT/lemonade.tar.gz"
     echo "$LEMONADE" > "$ROOT/lemonade/VERSION"; ok "installed"
   fi
+  local conf="$ROOT/lemonade-data/config/config.json" # its own llama.cpp: an older one on this computer may answer with garbage
+  [ -e "$conf" ] || { mkdir -p "${conf%/*}"; echo '{"llamacpp":{"prefer_system":false}}' > "$conf"; }
   local problem; problem=$("$ROOT/lemonade/lemond" --version 2>&1 >/dev/null) || warn "Lemonade can't start on this system: $(head -1 <<<"$problem")"
 
   step "DeepSeek Harness $DSH"
@@ -162,7 +164,7 @@ main() {
   step "Done"
   echo "  Start it:       $NAME"
   case ":$PATH:" in *":$BIN:"*) ;; *) echo "                  ($BIN is not on your PATH yet: log out and in, or run $BIN/$NAME)" ;; esac
-  echo "  Get a model:    More > Settings > Local models > Install"
+  echo "  Get a model:    Local models in the left sidebar > Install"
   echo "  Remove it:      $NAME uninstall"
   [ "$WARNINGS" = 0 ] || echo "  Please also look at the notes above ($WARNINGS)."
 }
