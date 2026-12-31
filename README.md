@@ -16,6 +16,20 @@ The script checks your computer and asks before installing. To only run the chec
 curl -fsSL https://raw.githubusercontent.com/d3vmeh/strix-halo-dsh/main/install.sh | bash -s -- --check
 ```
 
+### Step by step
+
+To read the script before running it, download the repo first:
+
+```bash
+git clone https://github.com/d3vmeh/strix-halo-dsh.git
+cd strix-halo-dsh
+less install.sh          # read it
+./install.sh --check     # only check the computer
+./install.sh             # install
+```
+
+You can delete the folder afterwards.
+
 ## Requirements
 
 - Ryzen AI Max+ 395 with 128 GB of memory
