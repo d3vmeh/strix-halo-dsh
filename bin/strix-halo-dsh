@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Starts Lemonade and DeepSeek Harness, and stops both together.
 #   strix-halo-dsh [options for "dsh web"]     PORT=3080 by default
+#   strix-halo-dsh add-model [name]           more models for the Halogen engine
+#   strix-halo-dsh remove-model <name>
 #   strix-halo-dsh uninstall
 set -euo pipefail
 NAME=strix-halo-dsh
@@ -16,6 +18,7 @@ flock -n 9 || { echo "$NAME is running or being installed. Stop it with Ctrl+C i
 if [ "${1:-}" = uninstall ]; then
   echo "This deletes $ROOT, with your chats and settings in it, and the command $NAME."
   echo "Downloaded models stay in ~/.cache/huggingface. Remove them first on the Local models page if you want the space back."
+  echo "Models from add-model are deleted too."
   read -r -p "Delete it? [y/N] " answer < /dev/tty
   [[ "$answer" =~ ^[Yy] ]] || { echo "Nothing was deleted."; exit 0; }
   rm -rf "${ROOT:?}" "$HOME/.local/bin/$NAME"; echo "Removed."; exit 0
@@ -23,7 +26,7 @@ fi
 
 if [ -d "$ROOT/previous" ]; then
   echo "The last update did not finish. Going back to the version before it."
-  for d in node lemonade dsh plugins home/profiles/web; do
+  for d in node lemonade dsh plugins halogen home/profiles/web; do
     [ -d "$ROOT/previous/$d" ] || continue
     rm -rf "${ROOT:?}/$d"; mv "$ROOT/previous/$d" "$ROOT/$d"
   done
@@ -31,34 +34,45 @@ if [ -d "$ROOT/previous" ]; then
 fi
 rm -rf "$ROOT/update"
 
+export STRIX_ROOT="$ROOT" LEMONADE_PORT
+case "${1:-}" in add-model|remove-model) exec "$ROOT/node/bin/node" "$ROOT/halogen/manage.mjs" "$@" ;; esac
+
 if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then echo "Port $PORT is used by another program. Try: PORT=3081 $NAME" >&2; exit 1; fi
 export PATH="$ROOT/node/bin:$ROOT/dsh/node_modules/.bin:$PATH" DSH_HOME="$ROOT/home" LOCAL_SHELF_LEMONADE_URL="http://127.0.0.1:$LEMONADE_PORT"
+export STRIX_HALO_KEY=local # Harness wants a key for every model
 export DSH_TELEMETRY_DISABLED=1 # Harness 0.4 reports usage to DeepSeek unless this is set
 
 # Any answer counts: with an API key set, Lemonade answers 401.
-healthy() { curl -s --noproxy '*' -m 2 -o /dev/null "$LOCAL_SHELF_LEMONADE_URL/v1/health"; }
-DSH=; LEMOND=
+healthy() { curl -s --noproxy '*' -m 2 -o /dev/null "http://127.0.0.1:$1/v1/health"; }
+DSH=; LEMOND=; GATE=
 stop() {
   # A closed window can send HUP twice. A second Ctrl+C ends the wait, but Lemonade is told to stop first.
-  trap '' HUP; trap '[ -n "$LEMOND" ] && kill "$LEMOND" 2>/dev/null; echo; exit 130' INT TERM
+  trap '' HUP; trap 'kill $GATE $LEMOND 2>/dev/null; echo; exit 130' INT TERM
   if [ -n "$DSH" ]; then kill "$DSH" 2>/dev/null || true; wait "$DSH" 2>/dev/null || true; fi
+  if [ -n "$GATE" ] && kill "$GATE" 2>/dev/null; then wait "$GATE" 2>/dev/null || true; fi
   if [ -n "$LEMOND" ] && kill "$LEMOND" 2>/dev/null; then echo "Stopping Lemonade, this takes a few seconds..."; wait "$LEMOND" 2>/dev/null || true; fi
   rm -f "$ROOT/running"
 }
 trap stop EXIT
 trap 'exit 130' INT TERM HUP
 
-if ! healthy; then
+ADDED=; for d in "$ROOT"/models/*/entry.json; do [ -f "$d" ] && ADDED=1; done
+if healthy "$LEMONADE_PORT"; then
+  [ -z "$ADDED" ] || echo "Another Lemonade already runs on port $LEMONADE_PORT, so the models from add-model are not available." >&2
+else
+  # With added models a small switcher takes Lemonade's place and passes everything else on to it.
+  BEHIND=$LEMONADE_PORT; [ -z "$ADDED" ] || BEHIND=$((LEMONADE_PORT + 10))
   mkdir -p "$ROOT/lemonade-data/cache" "$ROOT/lemonade-data/config"
-  setsid "$ROOT/lemonade/lemond" --port "$LEMONADE_PORT" --host 127.0.0.1 --no-broadcast "$ROOT/lemonade-data/cache" "$ROOT/lemonade-data/config" > "$ROOT/lemonade.log" 2>&1 9>&- &
+  setsid "$ROOT/lemonade/lemond" --port "$BEHIND" --host 127.0.0.1 --no-broadcast "$ROOT/lemonade-data/cache" "$ROOT/lemonade-data/config" > "$ROOT/lemonade.log" 2>&1 9>&- &
   LEMOND=$!
-  for _ in $(seq 40); do healthy && break; kill -0 "$LEMOND" 2>/dev/null || break; sleep 0.25; done
-  healthy || echo "Lemonade did not start, so local models are not available. See $ROOT/lemonade.log" >&2
+  if [ -n "$ADDED" ]; then "$ROOT/node/bin/node" "$ROOT/halogen/manage.mjs" picker; setsid "$ROOT/node/bin/node" "$ROOT/halogen/gate.mjs" > "$ROOT/halogen.log" 2>&1 9>&- & GATE=$!; fi
+  for _ in $(seq 40); do healthy "$BEHIND" && healthy "$LEMONADE_PORT" && break; kill -0 "$LEMOND" 2>/dev/null || break; sleep 0.25; done
+  healthy "$BEHIND" || echo "Lemonade did not start, so local models are not available. See $ROOT/lemonade.log" >&2
 fi
 # In a session of its own, so that only stop() signals it: dsh takes a second signal as "exit now" and skips its cleanup.
 setsid dsh web --port "$PORT" "$@" &
 DSH=$!
-echo "It uses port $PORT, the link is in its terminal. If that terminal is gone, stop it with: kill $DSH $LEMOND" > "$ROOT/running"
+echo "It uses port $PORT, the link is in its terminal. If that terminal is gone, stop it with: kill $DSH $GATE $LEMOND" > "$ROOT/running"
 code=0; wait "$DSH" || code=$?
 DSH=
 if [ -f "$ROOT/update/install.sh" ]; then # put there by the Update button

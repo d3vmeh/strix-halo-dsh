@@ -1,5 +1,5 @@
 // The model loader of this setup: Lemonade.
-const NAMES = { 'Qwen3.8-Flash-Next-Halogen': 'Qwen3.8 Flash-Next', 'Qwen4-35B-A3B-Halogen': 'Qwen4 35B' }
+const NAMES = { 'Qwen3.8-Flash-Next-Halogen': 'Qwen3.8 Flash-Next', 'Qwen4-35B-A3B-Halogen': 'Qwen4 35B', 'mistral-5-nano': 'Mistral 5 Nano' }
 
 export const inject = ['credentials']
 

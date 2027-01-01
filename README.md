@@ -68,6 +68,14 @@ The line under the message box shows the speed of the model. Click it to open th
 
 To add other models, click **Add from Hugging Face** on the Local models page and choose a popular one or paste a link. These run on llama.cpp, and I haven't tested them.
 
+Mistral 5 Nano can be added from the terminal while Harness is not running:
+
+```bash
+strix-halo-dsh add-model nano
+```
+
+It downloads 66 GB and then appears in the model picker. It runs on Halogen with a package from [textiles](https://github.com/peonist-ai/textiles), a community library. `strix-halo-dsh remove-model nano` deletes it again.
+
 Harness summarizes a chat when it reaches about 229K tokens. The speeds in the table are for one request at a time. The coding score is from ten small Python tasks with hidden tests, run three times each. Thinking is on by default, since both models only solved 12/30 without it.
 
 ## What's included
@@ -110,13 +118,15 @@ Running the install command again does the same. Older installations need that o
 strix-halo-dsh uninstall
 ```
 
-This also deletes your chats and settings. Downloaded models stay in `~/.cache/huggingface` and the engine's container image (6 GB) stays in Docker or Podman.
+This also deletes your chats and settings. Models from `add-model` are deleted too. The other downloaded models stay in `~/.cache/huggingface` and the engine's container image (6 GB) stays in Docker or Podman.
 
 ## Troubleshooting
 
 **Port 3080 is in use:** another program uses it, maybe another Harness. Close it or set `PORT`.
 
 **Lemonade is not answering:** check `~/.local/share/strix-halo-dsh/lemonade.log`.
+
+**Mistral 5 Nano doesn't start:** the reason is at the end of `~/.local/share/strix-halo-dsh/halogen.log`.
 
 **A model can't be installed:** run the installer with `--check` to see what's missing.
 

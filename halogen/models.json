@@ -1,0 +1,15 @@
+{
+  "nano": {
+    "name": "Mistral 5 Nano",
+    "license": "Mistral 5 Ecosystem Open Weight License",
+    "downloadGB": 66,
+    "memoryGB": 110,
+    "program": { "repo": "peonist-ai/textiles", "commit": "6c58cbfc86e466f594ac4b74b300efd9b34f0b1f", "path": "programs/Quat3rnion/nemochonk", "sha256": "34754efdff9e296685d1f7602df3af56004e2fd6f6d87af63dbe680b2526828f" },
+    "weights": { "repo": "Quat3rnion/NemoChonk-Nano-95B-A7B-Preview-Halogen-Loom", "revision": "fe2c2ccf32ad2f8170a155b143a82b1413fe6916" },
+    "image": "ghcr.io/peonist-ai/halogen-flash-server@sha256:123162a2b7fb97091807e8e707214c8c52a514b05952e88b9aa6f7f38526bdc7",
+    "env": { "HALOGEN_LOOM_PRESET": "chat", "HALOGEN_LOOM_MODE": "native", "HALOGEN_KV_SLOTS": "4", "HALOGEN_MAX_TOKENS_DEFAULT": "8192", "HALOGEN_MAX_TOKENS_CAP": "65536", "HALOGEN_TEMPERATURE": "1.0", "HALOGEN_TOP_P": "1.0" },
+    "upstream": "Quat3rnion/nemochonk",
+    "model": { "id": "mistral-5-nano", "name": "Mistral 5 Nano", "input": ["text", "image"], "contextWindow": 524288, "maxTokens": 32768, "reasoningEfforts": { "low": "low", "high": "high", "max": "max" } },
+    "reasoning": "high"
+  }
+}

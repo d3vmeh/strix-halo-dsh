@@ -105,7 +105,7 @@ install_all() {
   # The working version is kept until the new one is complete. If that never happens, the start command goes back to it.
   if [ -f "$ROOT/VERSION" ] && [ ! -d "$ROOT/previous" ]; then
     local d; rm -rf "$ROOT/previous.new"; mkdir -p "$ROOT/previous.new/home/profiles"
-    for d in node lemonade dsh plugins home/profiles/web; do cp -a "$ROOT/$d" "$ROOT/previous.new/$d"; done
+    for d in node lemonade dsh plugins halogen home/profiles/web; do [ ! -d "$ROOT/$d" ] || cp -a "$ROOT/$d" "$ROOT/previous.new/$d"; done
     mv "$ROOT/previous.new" "$ROOT/previous"
   fi
 
@@ -140,6 +140,7 @@ install_all() {
 
   step "Plugins and settings"
   local p; mkdir -p "$ROOT/plugins"
+  rm -rf "$ROOT/halogen"; cp -r "$SRC/halogen" "$ROOT/halogen"
   for p in "${OWN_PLUGINS[@]}"; do rm -rf "${ROOT:?}/plugins/$p"; cp -r "$SRC/plugins/$p" "$ROOT/plugins/$p"; done
   dsh plugin --profile web add "${PLUGINS[@]}" "${OWN_PLUGINS[@]/#/$ROOT/plugins/}" > "$ROOT/plugins.log" 2>&1 || { tail -20 "$ROOT/plugins.log" >&2; die "Could not add the plugins. The full log is $ROOT/plugins.log"; }
   ok "${#PLUGINS[@]} plugins from npm, ${#OWN_PLUGINS[@]} from this repo"
@@ -165,6 +166,7 @@ main() {
   echo "  Start it:       $NAME"
   case ":$PATH:" in *":$BIN:"*) ;; *) echo "                  ($BIN is not on your PATH yet: log out and in, or run $BIN/$NAME)" ;; esac
   echo "  Get a model:    Local models in the left sidebar > Install"
+  echo "  More models:    $NAME add-model"
   echo "  Remove it:      $NAME uninstall"
   [ "$WARNINGS" = 0 ] || echo "  Please also look at the notes above ($WARNINGS)."
 }
