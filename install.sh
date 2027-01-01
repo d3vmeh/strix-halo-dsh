@@ -96,6 +96,7 @@ sources() { # the folder with this repo's files: a checkout, or a download
   local here; here="$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" 2>/dev/null && pwd || true)"
   if [ -f "$here/config/cordis.patch.yml" ] && [ -d "$here/plugins" ]; then SRC="$here"; return; fi
   SRC="$ROOT/download"; rm -rf "$SRC"; mkdir -p "$SRC"
+  if [ -z "${STRIX_DSH_REF:-}" ] && curl -fsSL "https://github.com/$REPO/releases/latest/download/install.tar.gz" 2>/dev/null | tar xz --strip-components=1 -C "$SRC" 2>/dev/null; then return; fi
   curl -fsSL "https://codeload.github.com/$REPO/tar.gz/refs/heads/${STRIX_DSH_REF:-main}" | tar xz --strip-components=1 -C "$SRC" || die "Could not download the files of $REPO"
 }
 

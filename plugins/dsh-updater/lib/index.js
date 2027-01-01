@@ -16,7 +16,7 @@ export function parse(text) {
   return /^\d{4}-\d{2}-\d{2}(\.\d)?$/.test(version) ? { version, news: news.replace(/[^\x20-\x7e]/g, '').slice(0, 120) } : null
 }
 
-export function createUpdater({ root = dirname(process.env.DSH_HOME ?? ''), versionUrl = `https://raw.githubusercontent.com/${REPO}/main/VERSION`, filesUrl = `https://codeload.github.com/${REPO}/tar.gz/refs/heads/main` } = {}) {
+export function createUpdater({ root = dirname(process.env.DSH_HOME ?? ''), versionUrl = `https://raw.githubusercontent.com/${REPO}/main/VERSION`, filesUrl = `https://github.com/${REPO}/releases/latest/download/update.tar.gz` } = {}) {
   const at = (p) => join(root, p), here = async (file) => parse(await readFile(file, 'utf8').catch(() => ''))
   let installed, latest = null, checked = 0
   async function check() {
