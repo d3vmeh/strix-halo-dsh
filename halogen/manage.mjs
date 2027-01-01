@@ -10,6 +10,7 @@ import { engine, folder, installed, MODELS, ROOT } from './common.mjs'
 const CATALOG = JSON.parse(readFileSync(new URL('./models.json', import.meta.url), 'utf8'))
 const die = (text) => { console.error(`\nStopped: ${text}`); process.exit(1) }
 const size = (file) => { try { return statSync(file).size } catch { return 0 } }
+const STALL = ['--speed-limit', '10000', '--speed-time', '60'] // a connection that went dead ends after a minute
 const run = (cmd, args) => { const r = spawnSync(cmd, args, { stdio: 'inherit' }); if (r.signal || r.status === 130) process.exit(130); return r.status === 0 }
 
 async function sure(question, yes) {
@@ -70,7 +71,7 @@ async function add(key, yes) {
   console.log('\nProgram files')
   const fresh = join(dir, 'program.new'); rmSync(fresh, { recursive: true, force: true }); mkdirSync(fresh)
   const { repo, commit, path } = m.program, tar = join(dir, 'program.tar.gz')
-  if (!run('curl', ['-fL', '--retry', '3', '--progress-bar', '-o', tar, `https://codeload.github.com/${repo}/tar.gz/${commit}`])) die('Could not download the program files.')
+  if (!run('curl', ['-fL', '--retry', '3', ...STALL, '--progress-bar', '-o', tar, `https://codeload.github.com/${repo}/tar.gz/${commit}`])) die('Could not download the program files.')
   if (!run('tar', ['xzf', tar, '-C', fresh, `--strip-components=${path.split('/').length + 1}`, `${repo.split('/')[1]}-${commit}/${path}`])) die('Could not unpack the program files.')
   rmSync(tar)
   const sum = await treeSum(fresh)
@@ -89,7 +90,9 @@ async function add(key, yes) {
     if (size(file) === want.size && await sha256(file) === want.lfs.oid) continue
     if (existsSync(file)) rmSync(file)
     if (size(part) > want.size) rmSync(part)
-    if (size(part) < want.size && !run('curl', ['-fL', '--retry', '5', '--retry-delay', '3', '--progress-bar', '-C', '-', '-o', part, `https://huggingface.co/${m.weights.repo}/resolve/${m.weights.revision}/${path}`])) die('The download stopped. Run the same command again to go on.')
+    const get = () => run('curl', ['-fL', ...STALL, '--progress-bar', '-C', '-', '-o', part, `https://huggingface.co/${m.weights.repo}/resolve/${m.weights.revision}/${path}`])
+    // Started anew each time, so that it goes on from what is there by then.
+    for (let i = 0; size(part) < want.size && !get(); i++) if (i === 5) die('The download stopped. Run the same command again to go on.')
     if (await sha256(part) !== want.lfs.oid) { rmSync(part); die(`The checksum of ${path} is wrong. Run the same command again to download it once more.`) }
     renameSync(part, file)
   }
